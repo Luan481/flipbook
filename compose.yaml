@@ -1,0 +1,45 @@
+name: flipbook
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-flipbook}
+      POSTGRES_USER: ${POSTGRES_USER:-flipbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flipbook}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-flipbook}:${POSTGRES_PASSWORD:-flipbook}@db:5432/${POSTGRES_DB:-flipbook}
+      CATALOG_TITLE: ${CATALOG_TITLE:-Catálogo de exemplo}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  web:
+    build: ./web
+    environment:
+      API_TARGET: http://api:8000
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+
+volumes:
+  db-data:
