@@ -19,7 +19,9 @@ services:
       retries: 20
 
   api:
-    build: ./api
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-flipbook}:${POSTGRES_PASSWORD:-flipbook}@db:5432/${POSTGRES_DB:-flipbook}
       CATALOG_TITLE: ${CATALOG_TITLE:-Catálogo de exemplo}
@@ -31,12 +33,15 @@ services:
       - "${API_PORT:-8000}:8000"
 
   web:
-    build: ./web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
     environment:
       API_TARGET: http://api:8000
     volumes:
-      - ./web:/app
-      - /app/node_modules
+      - ./web:/app/web
+      - ./shared:/app/shared
+      - /app/web/node_modules
     depends_on:
       - api
     ports:

@@ -1,8 +1,9 @@
 # Flipbook
 
-Um leitor de catálogo em forma de livro, feito em React: as páginas viram com
-animação 3D, como um livro de verdade. Os dados vêm de um banco **PostgreSQL**
-por meio de uma pequena **API em FastAPI**, e tudo sobe com **Docker Compose**.
+Um leitor de catálogo em forma de livro: as páginas viram com animação 3D, como
+um livro de verdade. O projeto é todo em **TypeScript**: interface em **React** e
+API em **Express**, organizada em MVC. Os dados ficam em um banco **PostgreSQL**, e
+tudo sobe com **Docker Compose**.
 
 > Todos os produtos, códigos e preços do banco de exemplo são fictícios.
 
@@ -19,7 +20,9 @@ por meio de uma pequena **API em FastAPI**, e tudo sobe com **Docker Compose**.
 - Tela **Gerenciar** para adicionar, editar, ordenar, esconder e excluir páginas,
   com foto e prévia ao vivo, e para criar e editar seções.
 - Descrição e especificações com texto formatado ([Quill](https://quilljs.com)).
-- Estilos com [Tailwind CSS](https://tailwindcss.com).
+- Estilos com [Tailwind CSS](https://tailwindcss.com), dados da API com
+  [TanStack Query](https://tanstack.com/query) e estado da tela com
+  [Zustand](https://zustand.docs.pmnd.rs).
 - Tema claro e escuro (botão na barra inferior).
 
 ## Como rodar
@@ -35,7 +38,7 @@ Depois abra <http://localhost:5173>.
 | Serviço | Endereço                           | O que é                                 |
 | ------- | ---------------------------------- | --------------------------------------- |
 | `web`   | <http://localhost:5173>            | Vite (React) com hot reload             |
-| `api`   | <http://localhost:8000/api/catalog> | FastAPI                                |
+| `api`   | <http://localhost:8000/api/catalog> | Express (Node 24)                      |
 | `db`    | `localhost:5432`                   | PostgreSQL 16 (usuário/senha `flipbook`) |
 
 Para mudar portas, senha ou o título do catálogo, copie `.env.example` para
@@ -44,6 +47,9 @@ Para mudar portas, senha ou o título do catálogo, copie `.env.example` para
 > **Não há login**: quem alcança as portas `5173` ou `8000` pode alterar
 > o catálogo. Para publicar o catálogo só para leitura, use
 > `CATALOG_EDITABLE=false` no `.env`.
+
+Alterações em `web/` aparecem na hora. Depois de mudar algo em `api/`, rode
+`docker compose up -d --build api`.
 
 Quando as dependências do `web/package.json` mudarem, recrie também o volume do
 `node_modules` (o banco não é afetado):
@@ -55,9 +61,16 @@ docker compose up -d --build -V web api
 Para parar: `docker compose down`. Para apagar também o banco (e recriar o
 seed na próxima subida): `docker compose down -v`.
 
-### Sem Docker (só o frontend)
+### Sem Docker
 
-Com a API rodando em `localhost:8000`:
+Com Node 24 ou mais novo e o PostgreSQL em `localhost:5432` (por exemplo,
+`docker compose up -d db`), em dois terminais:
+
+```bash
+cd api
+npm install
+npm run dev
+```
 
 ```bash
 cd web
@@ -65,32 +78,47 @@ npm install
 npm run dev
 ```
 
+O Node executa os arquivos `.ts` da API direto, sem etapa de compilação.
+
 ## Estrutura
 
 ```
 compose.yaml              db + api + web
 db/init.sql               tabelas e dados de exemplo (rodam na 1ª subida do banco)
-api/main.py               a API: catálogo, itens, fotos e seções
-api/richtext.py           limpa o HTML da descrição e das especificações
-web/src/App.jsx           a página: o flipbook na janela inteira ou a tela de gestão
+shared/                   usado pela API e pela interface
+  catalog.ts              tipos dos dados e limites de texto, foto e seções
+  formattedText.ts        texto puro e contagem de linhas do HTML
+api/src/                  a API, em MVC
+  server.ts, app.ts       início e montagem do Express
+  routes.ts               endereços → controllers
+  models/                 consultas ao banco: itens, fotos e seções
+  views/                  formato do JSON das respostas
+  controllers/            recebem o pedido, validam, chamam o model e respondem
+  validation/             regras dos campos (Zod), limpeza do HTML e tipo da foto
+  middlewares.ts          só leitura e tratamento de erros
+  database.ts, config.ts  conexão com o PostgreSQL e variáveis de ambiente
+web/src/main.tsx          início da interface e configuração do TanStack Query
+web/src/App.tsx           a página: o flipbook na janela inteira ou a tela de gestão
 web/src/index.css         Tailwind: cores dos temas e animações da folha
+web/src/state/uiStore.ts  Zustand: tema, página atual, tela aberta e filtros
 web/src/flipbook/         o leitor, genérico (não sabe o que é um catálogo)
-  FlipbookViewer.jsx      componente React
-  spreads.js              cálculo de páginas duplas, animação e tamanho
-  Sheet.jsx               a folha de papel: sombra e dobra do livro
-  ViewerButton.jsx        botão das barras do leitor
+  FlipbookViewer.tsx      componente React
+  spreads.ts              cálculo de páginas duplas, animação e tamanho
+  Sheet.tsx               a folha de papel: sombra e dobra do livro
+  ViewerButton.tsx        botão das barras do leitor
 web/src/catalog/          o conteúdo: como cada página do catálogo é desenhada
-  catalogPages.js         transforma o JSON da API em lista de páginas + busca
-  CatalogPage.jsx         capa, sumário, divisória de seção, item, contracapa
-  CatalogManager.jsx      tela Gerenciar: tabela, filtros, seções e exclusão
-  ItemDialog.jsx          formulário do item com a prévia da página
-  Modal.jsx, controls.jsx janela modal, botões e campos dos formulários
-  RichTextEditor.jsx      editor Quill
-  RichText.jsx            mostra o texto formatado na página
-  formattedText.js        converte o conteúdo do Quill em HTML
-  tones.js                cores das seções
-  itemFields.js           limites, validação e cálculo da prévia
-  api.js                  chamadas à API
+  queries.ts              TanStack Query: leituras, gravações e atualização
+  api.ts                  chamadas à API
+  catalogPages.ts         transforma o JSON da API em lista de páginas + busca
+  CatalogPage.tsx         capa, sumário, divisória de seção, item, contracapa
+  CatalogManager.tsx      tela Gerenciar: tabela, filtros, seções e exclusão
+  ItemDialog.tsx          formulário do item com a prévia da página
+  Modal.tsx, controls.tsx janela modal, botões e campos dos formulários
+  RichTextEditor.tsx      editor Quill
+  RichText.tsx            mostra o texto formatado na página
+  formattedText.ts        converte o conteúdo do Quill em HTML
+  tones.ts                cores das seções
+  itemFields.ts           validação do formulário e cálculo da prévia
 ```
 
 ## Como funciona
@@ -105,7 +133,7 @@ web/src/catalog/          o conteúdo: como cada página do catálogo é desenha
    {
      "title": "Catálogo de exemplo",
      "editable": true,
-     "updated_at": "2026-01-01T12:00:00+00:00",
+     "updated_at": "2026-01-01T12:00:00.000Z",
      "sections": [
        { "key": "iluminacao", "label": "Iluminação", "summary": "…",
          "items": [{ "id": 1, "name": "Luminária Aurora", "code": "ILU-101",
@@ -119,6 +147,14 @@ web/src/catalog/          o conteúdo: como cada página do catálogo é desenha
    índice da busca (`{ page, label, detail }`).
 4. O `FlipbookViewer` recebe essa lista e chama `renderPage()` para cada folha
    visível; quem desenha a página é o `CatalogPage`.
+
+### Dados e estado na interface
+
+- **TanStack Query** guarda o que vem da API. Toda gravação atualiza a lista e o
+  catálogo, então o livro já volta atualizado da tela Gerenciar. Os dados também
+  são conferidos quando a aba volta a ser vista.
+- **Zustand** guarda o que é só da tela: tema, página atual, tela aberta e filtros
+  da gestão. O tema também fica no navegador, e a página, no endereço.
 
 ### Gerenciar as páginas
 
@@ -140,6 +176,7 @@ O botão **Gerenciar** abre a tabela com todos os itens; cada linha é uma pági
   `s`), e cada linha das especificações como um HTML só com a formatação do
   texto. A API descarta qualquer outra tag e todos os atributos, e a página só
   desenha essas tags.
+- Dados recusados voltam com o status 422 e a explicação em `detail`.
 - Ao iniciar, a API acrescenta as colunas que faltarem em bancos criados antes
   desta tela.
 
@@ -161,11 +198,11 @@ O leitor não sabe nada sobre o conteúdo. Ele recebe:
 | `onEdit`, `editLabel`, `onClose`, `badge`, `searchPlaceholder` | — | Opcionais                                       |
 
 Cada página é desenhada dentro de um `Sheet`, que é um *size container*
-(`@container`). Por isso o `CatalogPage.jsx` usa só medidas na
+(`@container`). Por isso o `CatalogPage.tsx` usa só medidas na
 unidade `cqw` (1% da largura da página): a página escala por inteiro, da
 miniatura à tela cheia, sem quebrar o layout.
 
-### Páginas duplas e animação (`spreads.js`)
+### Páginas duplas e animação (`spreads.ts`)
 
 - **`buildSpreads(n, mode)`**: agrupa as páginas em *espelhos* `[esquerda, direita]`.
   No modo duplo a capa fica sozinha à direita, como num livro fechado, e as
@@ -197,23 +234,27 @@ miniatura à tela cheia, sem quebrar o layout.
   Para esconder um item sem excluí-lo, desmarque **Publicado**.
 - **Cores**: as variáveis `--color-*` em `web/src/index.css`, em `@theme` (tema
   claro) e `.theme-dark` (tema escuro). As cores das seções ficam em
-  `web/src/catalog/tones.js`.
+  `web/src/catalog/tones.ts`.
+- **Limites**: `LIMITS` em `shared/catalog.ts` vale para a API e para o formulário.
 - **Outro tipo de conteúdo** (apresentação, revista, PDF convertido em imagens):
   mantenha `web/src/flipbook/` e troque só `renderPage`. Para slides, use
   `ratio={9 / 16}`.
 
 ## Testes
 
+Em `web/` e em `api/`:
+
 ```bash
-cd web
 npm install
 npm test
+npm run typecheck
 ```
 
-Os testes (Vitest) cobrem o cálculo dos espelhos, da animação e do tamanho das
-páginas (`spreads.test.js`), a montagem das páginas do catálogo
-(`catalogPages.test.js`), a validação do formulário (`itemFields.test.js`) e o
-texto formatado (`formattedText.test.js`). Com o Docker no ar: `docker compose exec web npm test`.
+Os testes (Vitest) cobrem:
+
+- **Interface**: espelhos, animação e tamanho das páginas, montagem do catálogo,
+  validação do formulário e texto formatado.
+- **API**: validação dos campos, limpeza do HTML e formato das respostas.
 
 ## Licença
 

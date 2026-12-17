@@ -1,12 +1,13 @@
-FROM python:3.12-slim
+FROM node:24-alpine
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+ENV NODE_ENV=production
 
-WORKDIR /app
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-COPY *.py ./
+WORKDIR /app/api
+COPY api/package.json api/package-lock.json ./
+RUN npm ci --omit=dev
+COPY shared /app/shared
+COPY api .
 
+USER node
 EXPOSE 8000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["node", "src/server.ts"]
