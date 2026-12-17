@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "quill/dist/quill.snow.css" layer(components);
+
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
+
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-canvas: #f1f5f9;
+  --color-surface: #fff;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-hover: #f1f5f9;
+  --color-brand: #2563eb;
+  --color-accent: #2563eb;
+  --color-accent-soft: #dbeafe;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fee2e2;
+
+  --color-fb-from: #f8fafc;
+  --color-fb-to: #e2e8f0;
+  --color-fb-muted: rgb(15 23 42 / 68%);
+  --color-fb-faint: rgb(15 23 42 / 52%);
+  --color-fb-line: rgb(15 23 42 / 14%);
+  --color-fb-fill: #fff;
+  --color-fb-hover: rgb(15 23 42 / 7%);
+  --color-fb-sunken: rgb(15 23 42 / 5%);
+  --color-fb-track: rgb(15 23 42 / 16%);
+
+  --animate-turn-forward: turn-forward .7s cubic-bezier(.45, .05, .35, 1) both;
+  --animate-turn-forward-reverse: turn-forward-reverse .7s cubic-bezier(.45, .05, .35, 1) both;
+  --animate-turn-back: turn-back .7s cubic-bezier(.45, .05, .35, 1) both;
+
+  @keyframes turn-forward {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(-180deg); }
+  }
+  @keyframes turn-forward-reverse {
+    from { transform: rotateY(-180deg); }
+    to { transform: rotateY(0deg); }
+  }
+  @keyframes turn-back {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(180deg); }
+  }
+}
+
+@layer base {
+  .theme-dark {
+    --color-canvas: #0b1120;
+    --color-surface: #111827;
+    --color-ink: #e2e8f0;
+    --color-muted: #94a3b8;
+    --color-line: #1f2937;
+    --color-hover: #1b2536;
+    --color-accent: #60a5fa;
+    --color-accent-soft: rgb(96 165 250 / 14%);
+    --color-danger: #fca5a5;
+    --color-danger-soft: rgb(248 113 113 / 14%);
+
+    --color-fb-from: #1e293b;
+    --color-fb-to: #0f172a;
+    --color-fb-muted: rgb(255 255 255 / 70%);
+    --color-fb-faint: rgb(255 255 255 / 55%);
+    --color-fb-line: rgb(255 255 255 / 14%);
+    --color-fb-fill: rgb(255 255 255 / 7%);
+    --color-fb-hover: rgb(255 255 255 / 15%);
+    --color-fb-sunken: rgb(0 0 0 / 20%);
+    --color-fb-track: rgb(255 255 255 / 20%);
+  }
+}

@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-flipbook}:${POSTGRES_PASSWORD:-flipbook}@db:5432/${POSTGRES_DB:-flipbook}
       CATALOG_TITLE: ${CATALOG_TITLE:-Catálogo de exemplo}
+      CATALOG_EDITABLE: ${CATALOG_EDITABLE:-true}
     depends_on:
       db:
         condition: service_healthy

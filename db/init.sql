@@ -1,11 +1,9 @@
--- Runs once, the first time the Postgres volume is created.
--- Every name, code and price below is fictional demo data.
-
 CREATE TABLE catalog_sections (
   key        TEXT PRIMARY KEY,
   label      TEXT NOT NULL,
   summary    TEXT NOT NULL DEFAULT '',
-  position   INTEGER NOT NULL
+  position   INTEGER NOT NULL,
+  deleted_at TIMESTAMPTZ
 );
 
 CREATE TABLE catalog_items (
@@ -18,7 +16,11 @@ CREATE TABLE catalog_items (
   specs       JSONB NOT NULL DEFAULT '[]'::jsonb,
   price       NUMERIC(12, 2),
   published   BOOLEAN NOT NULL DEFAULT TRUE,
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at  TIMESTAMPTZ,
+  image       BYTEA,
+  image_type  TEXT,
+  image_version TEXT
 );
 
 CREATE INDEX ix_catalog_items_section ON catalog_items (section, position);

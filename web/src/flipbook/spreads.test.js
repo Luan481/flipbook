@@ -43,7 +43,6 @@ describe("espelhos do flipbook", () => {
   it("mostra duas páginas retrato lado a lado, mas slides 16:9 um por vez", () => {
     expect(chooseMode(1400, 700)).toBe("double");
     expect(chooseMode(500, 900)).toBe("single");
-    // Open book: two slides side by side on desktop, one at a time on phones.
     expect(chooseMode(1400, 700, 9 / 16)).toBe("double");
     expect(chooseMode(1000, 800, 9 / 16)).toBe("double");
     expect(chooseMode(390, 700, 9 / 16)).toBe("single");

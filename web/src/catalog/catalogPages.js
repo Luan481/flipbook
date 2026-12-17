@@ -1,11 +1,6 @@
-/**
- * Turns the catalog that comes from the API into flipbook pages: cover,
- * summary, then for each section a divider followed by one page per item,
- * and the back cover. Also builds the search index the viewer uses.
- */
-export const TONES = 3;
+import { TONES } from "./tones";
 
-const currency =new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function formatMoney(value) {
   if (value === null || value === undefined || value === "") return "";
@@ -18,8 +13,7 @@ export function buildCatalogPages(catalog) {
   const search = [];
   const summary = [];
   (catalog?.sections || []).forEach((section, sectionIndex) => {
-    // Each section gets one of the page colors in CatalogPage.css, in turn.
-    const tone = sectionIndex % TONES;
+    const tone = sectionIndex % TONES.length;
     summary.push({ key: section.key, label: section.label, summary: section.summary, page: pages.length, count: section.items.length, tone });
     pages.push({ key: `section-${section.key}`, kind: "section", section, tone });
     section.items.forEach((item, index) => {
